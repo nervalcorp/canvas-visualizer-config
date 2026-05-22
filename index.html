@@ -1,0 +1,370 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Canvas Print Visualizer & Calculator</title>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<style>
+*,*::before,*::after{margin:0;padding:0;box-sizing:border-box}
+:root{--bg:#111;--bg2:#222;--bg3:#1c1c1c;--bg4:#1a1a1a;--bg5:#2a2a2a;--border:#333;--border2:#3a3a3a;--border3:#444;--text:#e0e0e0;--text2:#999;--text3:#666;--text4:#555;--red:#D32F2F;--redDk:#B71C1C;--green:#43A047;--amber:#F9A825;--amberDk:#F57F17;--slate:#78909C;--mono:'JetBrains Mono','Fira Code','SF Mono',monospace;--radius:8px;--radius-sm:5px;--tr:all .15s ease}
+html{font-size:16px}body{background:var(--bg);color:var(--text);font-family:var(--mono);min-height:100vh}
+.header{background:linear-gradient(90deg,var(--red),var(--redDk));padding:14px 24px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px}
+.header h1{font-size:1.125rem;font-weight:700;color:#fff}.header .sub{font-size:.625rem;color:rgba(255,255,255,.6);margin-top:2px}.header .actions{display:flex;gap:8px}
+.btn{border:none;border-radius:var(--radius-sm);padding:6px 14px;font-size:.6875rem;font-weight:700;cursor:pointer;font-family:var(--mono);transition:var(--tr)}
+.btn-white{background:#fff;color:var(--bg4)}.btn-ghost{background:rgba(255,255,255,.15);color:#fff;border:1px solid rgba(255,255,255,.25)}
+.btn-white:hover{background:#eee}.btn-ghost:hover{background:rgba(255,255,255,.25)}
+.app{padding:14px 20px;display:grid;grid-template-columns:300px 1fr;gap:14px;max-width:1240px}
+.left,.right{display:flex;flex-direction:column;gap:10px}
+.panel{background:var(--bg2);border-radius:var(--radius);border:1px solid var(--border);overflow:hidden}
+.panel-head{font-size:.625rem;font-weight:700;text-transform:uppercase;letter-spacing:1.5px;color:#777;padding:8px 14px;border-bottom:1px solid var(--border);background:var(--bg3);display:flex;justify-content:space-between;align-items:center}
+.panel-badge{font-size:.5625rem;color:var(--amber);font-weight:600;letter-spacing:0}.panel-body{padding:14px}
+.chips{display:flex;gap:6px}
+.chip{flex:1;padding:10px 8px;border-radius:6px;cursor:pointer;font-size:.8125rem;font-weight:700;text-align:center;font-family:var(--mono);transition:var(--tr);background:var(--bg5);color:var(--text2);border:1px solid var(--border2)}
+.chip:hover{border-color:var(--red);color:var(--text)}.chip.active{background:var(--red);color:#fff;border-color:var(--red)}
+.chip small{display:block;font-size:.5625rem;opacity:.7;margin-top:2px;font-weight:500}
+.size-row{display:flex;gap:8px;align-items:flex-end}.size-row .field{flex:1}.size-row .sep{font-size:1.25rem;color:var(--text4);padding-bottom:6px}
+.field label{display:block;font-size:.5625rem;color:var(--text3);text-transform:uppercase;letter-spacing:1px;margin-bottom:3px}
+.field input,.field textarea{width:100%;background:var(--bg4);border:1px solid var(--border3);border-radius:var(--radius-sm);color:var(--text);padding:8px 10px;font-size:1rem;font-weight:600;font-family:var(--mono);outline:none;transition:var(--tr)}
+.field input:focus,.field textarea:focus{border-color:var(--red)}.field textarea{resize:vertical;font-size:.6875rem;height:56px}
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:5px}
+.stat{background:var(--bg4);border:1px solid var(--border);border-radius:var(--radius-sm);padding:4px 8px}
+.stat.warn{background:rgba(211,47,47,.1);border-color:rgba(211,47,47,.4)}.stat.accent{background:rgba(120,144,156,.08);border-color:rgba(120,144,156,.25)}
+.stat-label{font-size:.5625rem;color:var(--text3);text-transform:uppercase;letter-spacing:.5px}.stat.accent .stat-label{color:var(--slate)}
+.stat-value{font-size:.8125rem;font-weight:700;color:var(--text);margin-top:1px}.stat.warn .stat-value{color:var(--red)}.stat.accent .stat-value{color:#90A4AE}
+.status{border-radius:var(--radius);padding:12px 16px;display:flex;align-items:center;gap:12px}
+.status.ok{background:rgba(67,160,71,.08);border:1px solid rgba(67,160,71,.3)}.status.warn{background:rgba(249,168,37,.08);border:1px solid rgba(249,168,37,.3)}.status.error{background:rgba(211,47,47,.08);border:1px solid rgba(211,47,47,.3)}
+.status-icon{font-size:1.75rem;line-height:1}.status-title{font-size:.875rem;font-weight:700}.status-sub{font-size:.6875rem;color:#888;margin-top:2px}
+.tabs{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.tab{padding:6px 14px;border-radius:var(--radius-sm);font-size:.6875rem;font-weight:600;cursor:pointer;font-family:var(--mono);background:var(--bg3);color:#888;border:1px solid var(--border);transition:var(--tr)}
+.tab:hover{border-color:var(--red);color:var(--text)}.tab.active{background:var(--red);color:#fff;border-color:var(--red)}
+.zoom-ctrl{margin-left:auto;display:flex;align-items:center;gap:6px}.zoom-ctrl span{font-size:.625rem;color:var(--text4)}.zoom-ctrl input[type=range]{width:100px;accent-color:var(--red)}.zoom-val{font-size:.6875rem;color:var(--text2);min-width:36px}
+.roll-viewport{max-height:560px;max-width:882px;background:#0a0a0a;border-radius:var(--radius);border:1px solid var(--border);overflow:hidden;cursor:grab;user-select:none}.roll-viewport.dragging{cursor:grabbing}.roll-viewport svg{display:block}
+.preview-area{background:var(--bg4);border-radius:var(--radius);border:1px solid var(--border);padding:24px;min-height:300px;display:flex;align-items:center;justify-content:center}
+.sug{background:rgba(67,160,71,.06);border:1px solid rgba(67,160,71,.18);border-radius:4px;padding:7px 10px;margin-bottom:6px}.sug:last-child{margin-bottom:0}
+.sug-title{font-weight:700;font-size:.6875rem;color:var(--green)}.sug-note{font-size:.625rem;color:var(--text2);margin-top:2px}.sug-val{font-size:.75rem;font-weight:700;color:var(--text);margin-top:3px}
+.info-box{margin-top:8px;padding:6px 10px;border-radius:var(--radius-sm);font-size:.625rem;line-height:1.6}
+.info-box.amber{background:rgba(249,168,37,.08);border:1px solid rgba(249,168,37,.25);color:var(--amber)}
+.info-box.red{background:rgba(211,47,47,.08);border:1px solid rgba(211,47,47,.25);color:var(--red)}
+.info-box.green{background:rgba(67,160,71,.08);border:1px solid rgba(67,160,71,.2);color:var(--green)}
+.info-box.slate{background:rgba(120,144,156,.1);border:1px solid rgba(120,144,156,.25);color:#90A4AE}
+.ref-table{width:100%;border-collapse:collapse;font-size:.75rem}
+.ref-table th{background:#2D2D2D;color:var(--text2);padding:6px 12px;font-size:.625rem;text-transform:uppercase;letter-spacing:1px;text-align:center;font-weight:600}
+.ref-table td{padding:6px 12px;border-bottom:1px solid #2a2a2a}.ref-table td:first-child{font-weight:600;color:#ccc}.ref-table td.hl{text-align:center;color:var(--red);font-weight:700}.ref-table td.norm{text-align:center;color:var(--text)}
+.hidden{display:none!important}
+@media(max-width:1024px){.app{grid-template-columns:280px 1fr;gap:10px;padding:10px 14px}}
+@media(max-width:768px){.app{grid-template-columns:1fr;}.roll-viewport{max-width:100%}}
+@media(max-width:480px){.header{padding:10px 14px}.header h1{font-size:.95rem}.tabs{gap:4px}.tab{padding:5px 10px;font-size:.6rem}.zoom-ctrl input[type=range]{width:70px}}
+</style>
+</head>
+<body>
+<div class="header"><div><h1>Canvas Print Visualizer & Calculator</h1><div class="sub">Stretch Bleed · Auto-Rotation · Floater Frame · Drag to Pan</div></div><div class="actions"><button class="btn btn-white" onclick="doExport()">↓ Export</button><button class="btn btn-ghost" onclick="doPrint()">⎙ Print / PDF</button></div></div>
+<div class="app">
+<div class="left">
+  <div class="panel"><div class="panel-head">Stretcher Bar</div><div class="panel-body"><div class="chips" id="bar-chips"></div></div></div>
+  <div class="panel" id="floater-panel"><div class="panel-head">Floater Frame <span class="panel-badge" id="floater-badge">off</span></div><div class="panel-body"><div class="chips" id="floater-chips"></div><div class="info-box slate hidden" id="floater-info"></div></div></div>
+  <div class="panel"><div class="panel-head">Bleed Type</div><div class="panel-body"><div class="chips" id="sb-chips"></div></div></div>
+  <div class="panel"><div class="panel-head"><span id="size-label">Canvas Size</span> <span class="panel-badge">auto-rotate</span></div><div class="panel-body"><div class="size-row"><div class="field"><label>Width</label><input type="number" id="inp-w" value="25" min="1" max="120" step="0.25"></div><div class="sep">×</div><div class="field"><label>Height</label><input type="number" id="inp-h" value="30" min="1" max="300" step="0.25"></div></div><div id="size-warnings"></div></div></div>
+  <div class="panel"><div class="panel-head">Specs</div><div class="panel-body"><div class="stats" id="specs-grid"></div></div></div>
+  <div class="panel"><div class="panel-head">Notes</div><div class="panel-body"><div class="field"><textarea id="inp-notes" placeholder="Production notes..."></textarea></div></div></div>
+  <div class="panel hidden" id="sug-panel"><div class="panel-head">Suggestions</div><div class="panel-body" id="sug-body"></div></div>
+</div>
+<div class="right">
+  <div id="status-banner"></div>
+  <div class="tabs"><div class="tab active" data-view="roll" onclick="setView('roll')">Roll Layout</div><div class="tab" data-view="canvas" onclick="setView('canvas')">Canvas Preview</div><div class="tab" data-view="cross" onclick="setView('cross')">Cross-Section</div><div class="zoom-ctrl" id="zoom-ctrl"><span>Zoom</span><input type="range" id="zoom-slider" min="0.5" max="4" step="0.1" value="1.5"><span class="zoom-val" id="zoom-val">1.5×</span></div></div>
+  <div id="view-roll" class="roll-viewport"></div>
+  <div id="view-canvas" class="preview-area hidden"></div>
+  <div id="view-cross" class="preview-area hidden"></div>
+  <div class="panel"><div class="panel-head" id="ref-title">Reference</div><div class="panel-body"><table class="ref-table" id="ref-table"></table></div></div>
+</div>
+</div>
+
+<script>
+/* ═══════════════ CONFIGURABLE RULES (backend-ready) ═══════════════ */
+const CFG = {
+  ROLL_W: 62,           // safe printable width (inches)
+  ROLL_L: 150,          // roll length (feet)
+  MIN_SIZE: 6,          // minimum canvas dimension after assembly (inches)
+  MAX_SIZE: 80,         // absolute max canvas dimension (inches)
+  IDEAL_MAX: 75,        // ideal max — warn above this
+  WARN_MAX: 70,         // soft warn threshold
+  MAX_UPS: 4,           // max pieces side-by-side
+};
+
+const FL={face:.25,gap:.125,ps:.375,pa:.75};
+const BARS={"5/8":{label:'5/8"',depth:.625,wrap:1.125,hf:true},"1-1/8":{label:'1-1/8"',depth:1.125,wrap:1,hf:false}};
+
+function calc(bk,sb){const b=BARS[bk],bl=sb==="SB1"?2.5:2,ps=b.depth+b.wrap+bl,ta=ps*2;return{ps,ta,bl,depth:b.depth,wrap:b.wrap,max1:CFG.ROLL_W-ta,max2:(CFG.ROLL_W-ta*2)/2}}
+function gCv(oW,oH,fl){return fl?{cW:+(oW-FL.pa).toFixed(4),cH:+(oH-FL.pa).toFixed(4)}:{cW:oW,cH:oH}}
+
+function anl(cW,cH,sp){
+  const c=(w,h,r)=>{
+    const pW=w+sp.ta,pH=h+sp.ta,f1=pW<=CFG.ROLL_W;
+    // determine how many ups fit (no gap between pieces)
+    let ups=0;
+    for(let n=CFG.MAX_UPS;n>=1;n--){if(pW*n<=CFG.ROLL_W){ups=n;break}}
+    const sc=ups>=2?"multi":ups===1?"1-up":"over";
+    const rf=pH/12,pc=ups>0?Math.floor(CFG.ROLL_L/rf)*ups:0;
+    return{pW,pH,f1,sc,ups,rot:r,uW:w,uH:h,rf,pc};
+  };
+  const n=c(cW,cH,false),r=c(cH,cW,true);
+  // prefer more ups; on tie prefer more pcs; on tie prefer non-rotated
+  if(r.ups>n.ups)return r;
+  if(r.ups===n.ups&&r.pc>n.pc)return r;
+  return n;
+}
+
+function gSug(bk,cW,cH){
+  const o=[],se=new Set();
+  ["SB1","SB2"].forEach(sb=>{const sp=calc(bk,sb),an=anl(cW,cH,sp);
+    // suggest trimming to fit more ups
+    const tryF=(targetUps,rot)=>{
+      const w0=rot?cH:cW,h0=rot?cW:cH;
+      const maxW=(CFG.ROLL_W-sp.ta*targetUps*2)/(targetUps); // solve: (w+ta)*targetUps <= ROLL_W => w <= ROLL_W/targetUps - ta
+      const maxWClean=CFG.ROLL_W/targetUps-sp.ta;
+      if(maxWClean>=CFG.MIN_SIZE&&w0>maxWClean){
+        const tw=Math.floor(maxWClean*4)/4;if(tw<CFG.MIN_SIZE)return;
+        const ex=Math.min(w0-tw,10);
+        const k=`${sb}-${targetUps}up-${rot}-${tw}`;
+        if(!se.has(k)){se.add(k);o.push({sb,type:`${targetUps}-up${rot?" (rot.)":""}`,nW:tw,nH:+(h0+ex).toFixed(2),note:`Trim to ${tw}" W for ${targetUps}-up`})}
+      }
+    };
+    // try to upgrade to more ups
+    for(let t=CFG.MAX_UPS;t>=2;t--){if(an.ups<t){tryF(t,false);tryF(t,true)}}
+    if(an.sc==="over"){tryF(1,false);tryF(1,true)}
+  });return o;
+}
+
+function getSizeWarnings(cW,cH){
+  const w=[];
+  const minD=Math.min(cW,cH),maxD=Math.max(cW,cH);
+  if(minD<CFG.MIN_SIZE)w.push({type:"red",msg:`Canvas dimension ${minD}" is below the ${CFG.MIN_SIZE}" minimum`});
+  if(maxD>CFG.MAX_SIZE)w.push({type:"red",msg:`Canvas dimension ${maxD}" exceeds the ${CFG.MAX_SIZE}" absolute maximum`});
+  else if(maxD>CFG.IDEAL_MAX)w.push({type:"amber",msg:`Canvas dimension ${maxD}" exceeds the recommended ${CFG.IDEAL_MAX}" max. Consider ${CFG.WARN_MAX}–${CFG.IDEAL_MAX}" for best results.`});
+  else if(maxD>CFG.WARN_MAX)w.push({type:"amber",msg:`Canvas dimension ${maxD}" is near the recommended limit (${CFG.IDEAL_MAX}" max). Larger sizes may have stretching challenges.`});
+  return w;
+}
+
+let S={bk:"5/8",sb:"SB1",wf:false,oW:25,oH:30,zoom:1.5,view:"roll"};
+
+/* ═══════════════ SHARED SVG BUILDERS ═══════════════ */
+function svgBadge(x,y,text,color,bg,size,anchor,rot){
+  const a=anchor||"middle",cw=text.length*size*.62+10,rx=a==="middle"?x-cw/2:a==="end"?x-cw:x;
+  return`<g${rot?` transform="rotate(${rot},${x},${y})"`:""}>` +
+    `<rect x="${rx}" y="${y-size+1}" width="${cw}" height="${size+6}" rx="3" fill="${bg||"rgba(0,0,0,.75)"}"/>` +
+    `<text x="${x}" y="${y}" text-anchor="${a}" fill="${color||"#fff"}" font-size="${size}" font-family="'Helvetica Neue',Helvetica,sans-serif" font-weight="700">${text}</text></g>`;
+}
+function svgDim(x1,y1,x2,y2,label,color,side,sz){
+  const hz=Math.abs(y2-y1)<2,mx=(x1+x2)/2,my=(y1+y2)/2,tk=5;
+  let s=`<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${color}" stroke-width="1.2" opacity=".7"/>`;
+  if(hz){s+=`<line x1="${x1}" y1="${y1-tk}" x2="${x1}" y2="${y1+tk}" stroke="${color}" stroke-width="1" opacity=".7"/><line x1="${x2}" y1="${y2-tk}" x2="${x2}" y2="${y2+tk}" stroke="${color}" stroke-width="1" opacity=".7"/>`;s+=svgBadge(mx,y1+sz+6,label,color,null,sz)}
+  else{s+=`<line x1="${x1-tk}" y1="${y1}" x2="${x1+tk}" y2="${y1}" stroke="${color}" stroke-width="1" opacity=".7"/><line x1="${x2-tk}" y1="${y2}" x2="${x2+tk}" y2="${y2}" stroke="${color}" stroke-width="1" opacity=".7"/>`;s+=svgBadge(side==="left"?x1-8:x1+8,my+sz/3,label,color,null,sz,side==="left"?"end":"start")}
+  return s;
+}
+
+function buildRollSVG(sp,an,fl,oW,oH,zoomLevel,maxW){
+  const z=zoomLevel||1.5,PPI=5,ppi=PPI*z,rollPxW=CFG.ROLL_W*ppi,margin=60;
+  const n=an.ups,printW=an.pW*ppi,printH=an.pH*ppi,artW=an.uW*ppi,artH=an.uH*ppi;
+  const bleedPx=sp.ps*ppi,wrapPx=sp.wrap*ppi,blPx=sp.bl*ppi,depPx=sp.depth*ppi;
+  const rowGap=12,rowH=printH+rowGap;
+  const rows=n>0?Math.min(Math.floor(CFG.ROLL_L*12*ppi/rowH),4):0;
+  // NO gap between pieces in a row
+  const totalPW=n*printW;
+  const psX=margin+(rollPxW-totalPW)/2;
+  const svgW=rollPxW+margin*2,svgH=Math.max(rows*rowH+margin*2+80,340);
+  const fs=b=>Math.max(8,Math.min(b*Math.sqrt(z),b*1.8));
+  const mxAttr=maxW?` style="width:100%;max-width:${maxW}px"`:""
+
+  let svg=`<svg width="${svgW}" height="${svgH}"${mxAttr}><defs>`+
+    `<pattern id="pg1" width="${ppi}" height="${ppi}" patternUnits="userSpaceOnUse"><rect width="${ppi}" height="${ppi}" fill="none" stroke="#181818" stroke-width=".4"/></pattern>`+
+    `<pattern id="pg5" width="${ppi*5}" height="${ppi*5}" patternUnits="userSpaceOnUse"><rect width="${ppi*5}" height="${ppi*5}" fill="none" stroke="#222" stroke-width=".6"/></pattern>`+
+    `<pattern id="pht" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="8" stroke="rgba(255,255,255,.04)" stroke-width="2"/></pattern>`+
+    `<linearGradient id="paG" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#fff" stop-opacity=".15"/><stop offset="100%" stop-color="#000" stop-opacity=".1"/></linearGradient></defs>`;
+  svg+=`<rect width="${svgW}" height="${svgH}" fill="#0a0a0a"/><rect width="${svgW}" height="${svgH}" fill="url(#pg1)"/><rect width="${svgW}" height="${svgH}" fill="url(#pg5)"/>`;
+  svg+=`<rect x="${margin}" y="${margin-20}" width="${rollPxW}" height="${svgH-margin}" rx="3" fill="rgba(76,175,80,.03)" stroke="#4CAF50" stroke-width="1.5" stroke-dasharray="10 5"/>`;
+
+  for(let row=0;row<rows;row++)for(let col=0;col<n;col++){
+    const px=psX+col*printW,py=margin+row*rowH; // NO gap — flush
+    svg+=`<rect x="${px}" y="${py}" width="${printW}" height="${printH}" fill="#151515" stroke="#3a3a3a" stroke-width="1" rx="1"/>`;
+    svg+=`<rect x="${px}" y="${py}" width="${printW}" height="${printH}" fill="url(#pht)" rx="1"/>`;
+    svg+=`<rect x="${px}" y="${py}" width="${printW}" height="${blPx}" fill="rgba(255,152,0,.06)"/><rect x="${px}" y="${py+printH-blPx}" width="${printW}" height="${blPx}" fill="rgba(255,152,0,.06)"/><rect x="${px}" y="${py+blPx}" width="${blPx}" height="${printH-blPx*2}" fill="rgba(255,152,0,.06)"/><rect x="${px+printW-blPx}" y="${py+blPx}" width="${blPx}" height="${printH-blPx*2}" fill="rgba(255,152,0,.06)"/>`;
+    svg+=`<rect x="${px+blPx}" y="${py+blPx}" width="${printW-blPx*2}" height="${printH-blPx*2}" fill="none" stroke="rgba(188,170,164,.25)" stroke-width="1" stroke-dasharray="5 3"/>`;
+    svg+=`<rect x="${px+blPx+wrapPx}" y="${py+blPx+wrapPx}" width="${printW-(blPx+wrapPx)*2}" height="${printH-(blPx+wrapPx)*2}" fill="none" stroke="rgba(215,204,200,.2)" stroke-width="1" stroke-dasharray="4 3"/>`;
+    svg+=`<rect x="${px+bleedPx}" y="${py+bleedPx}" width="${artW}" height="${artH}" fill="#F9A825" stroke="#F57F17" stroke-width="1.5" rx="1"/><rect x="${px+bleedPx}" y="${py+bleedPx}" width="${artW}" height="${artH}" fill="url(#paG)" rx="1"/>`;
+  }
+
+  // Text layer
+  svg+=`<g>`;
+  svg+=svgBadge(margin+rollPxW/2,margin-28,`${CFG.ROLL_W}" SAFE PRINTABLE AREA`,"#4CAF50","rgba(0,0,0,.8)",fs(11));
+
+  for(let row=0;row<rows;row++)for(let col=0;col<n;col++){
+    const px=psX+col*printW,py=margin+row*rowH,cx=px+printW/2,cy=py+printH/2;
+    svg+=svgBadge(cx,cy-(fl?10:4),`${an.uW}" × ${an.uH}"`,"#fff","rgba(30,30,30,.9)",fs(10));
+    if(fl&&row===0)svg+=svgBadge(cx,cy+fs(10)-4,`(${oW}" × ${oH}" w/ floater)`,"#90A4AE","rgba(30,30,30,.85)",fs(7.5));
+    svg+=svgBadge(cx,cy+(fl?fs(10)*2-2:fs(10)+2),`${an.pW.toFixed(1)}" × ${an.pH.toFixed(1)}" print`,"#777","rgba(30,30,30,.85)",fs(8));
+    if(an.rot&&row===0&&col===0)svg+=svgBadge(cx,cy+(fl?fs(10)*3:fs(10)*2+4),"↻ rotated","#F9A825","rgba(30,30,30,.85)",fs(8));
+    // Zone labels on first piece when zoomed
+    if(row===0&&col===0&&blPx>30){svg+=svgBadge(px+blPx/2,py+printH/2,`BLEED ${sp.bl}"`,"#FF8F00","rgba(0,0,0,.7)",fs(7.5),"middle",-90);if(wrapPx>20)svg+=svgBadge(px+blPx+wrapPx/2,py+printH/2,`WRAP ${sp.wrap}"`,"#8D6E63","rgba(0,0,0,.7)",fs(7),"middle",-90);if(depPx>15)svg+=svgBadge(px+blPx+wrapPx+depPx/2,py+printH/2,`${sp.depth}"`,"#A1887F","rgba(0,0,0,.6)",fs(6.5),"middle",-90)}
+  }
+
+  // Dimensions on first row
+  if(n>0){
+    const px=psX,py=margin;
+    svg+=svgDim(px,py+printH+8,px+printW,py+printH+8,`${an.pW.toFixed(2)}" print`,"#777",null,fs(9));
+    svg+=svgDim(px+bleedPx,py+printH+8+fs(9)+12,px+bleedPx+artW,py+printH+8+fs(9)+12,`${an.uW}" canvas`,"#F9A825",null,fs(9));
+    svg+=svgDim(px-14,py,px-14,py+printH,`${an.pH.toFixed(2)}"`,"#777","left",fs(9));
+    // Total width
+    const twIn=(an.pW*n),ly=py+printH+8+fs(9)*2+20;
+    svg+=svgDim(psX,ly,psX+totalPW,ly,`Total: ${twIn.toFixed(1)}" / ${CFG.ROLL_W}" (${(twIn/CFG.ROLL_W*100).toFixed(1)}%) — ${n}-up`,an.sc==="over"?"#D32F2F":"#4CAF50",null,fs(9));
+  }
+  if(n===0){svg+=svgBadge(svgW/2,svgH/2-10,`✗ OVERSIZE — ${an.pW.toFixed(1)}" × ${an.pH.toFixed(1)}" exceeds ${CFG.ROLL_W}"`,"#D32F2F","rgba(211,47,47,.15)",fs(13));svg+=svgBadge(svgW/2,svgH/2+16,"Trim artwork or consult production","#999","rgba(0,0,0,.6)",fs(9))}
+
+  // Legend
+  const leg=[{c:"rgba(255,152,0,.35)",l:"Stretch bleed"},{c:"rgba(188,170,164,.5)",l:"Wrap zone"},{c:"rgba(215,204,200,.5)",l:"Bar depth"},{c:"#F9A825",l:"Canvas face"}];
+  svg+=`<g transform="translate(${margin},${svgH-26})">`;leg.forEach((it,i)=>{svg+=`<g transform="translate(${i*125},0)"><rect x="0" y="0" width="10" height="10" fill="${it.c}" rx="2" stroke="rgba(255,255,255,.1)" stroke-width=".5"/><text x="14" y="9" fill="#666" font-size="9" font-family="'Helvetica Neue',sans-serif">${it.l}</text></g>`});
+  svg+=`</g></g></svg>`;return svg;
+}
+
+function buildCanvasSVG(cW,cH,sp,bar,fl,oW,oH){
+  const maxD=220,scale=Math.min(maxD/(fl?oW:cW),maxD/(fl?oH:cH),8);
+  const cvW=cW*scale,cvH=cH*scale,d=sp.depth*scale*2.5,oX=50,oY=20;
+  const flT=FL.face*scale*3.5,flG=FL.gap*scale*3.5,flTot=fl?flT+flG:0;
+  const ouW=fl?cvW+flTot*2:cvW,ouH=fl?cvH+flTot*2:cvH,cOX=fl?flTot:0;
+  let s=`<svg viewBox="0 0 ${ouW+d+oX+40} ${ouH+d+oY+55}" style="width:100%;max-width:420px;display:block;margin:0 auto"><defs><filter id="psh"><feGaussianBlur stdDeviation="3"/></filter></defs>`;
+  s+=`<rect x="${oX+cOX+d+5}" y="${oY+cOX+d+5}" width="${cvW}" height="${cvH}" rx="2" fill="rgba(0,0,0,.25)" filter="url(#psh)"/>`;
+  s+=`<polygon points="${oX+cOX+d},${oY+cOX+cvH+d} ${oX+cOX+cvW+d},${oY+cOX+cvH+d} ${oX+cOX+cvW},${oY+cOX+cvH} ${oX+cOX},${oY+cOX+cvH}" fill="#8D6E63" stroke="#5D4037" stroke-width="1"/>`;
+  s+=`<polygon points="${oX+cOX+cvW},${oY+cOX} ${oX+cOX+cvW+d},${oY+cOX+d} ${oX+cOX+cvW+d},${oY+cOX+cvH+d} ${oX+cOX+cvW},${oY+cOX+cvH}" fill="#A1887F" stroke="#5D4037" stroke-width="1"/>`;
+  s+=`<rect x="${oX+cOX}" y="${oY+cOX}" width="${cvW}" height="${cvH}" fill="#F9A825" stroke="#5D4037" stroke-width="1.5" rx="1"/>`;
+  if(fl){s+=`<rect x="${oX}" y="${oY}" width="${ouW}" height="${flT}" fill="#37474F" stroke="#263238" stroke-width="1" rx="1"/><rect x="${oX}" y="${oY+ouH-flT}" width="${ouW}" height="${flT}" fill="#37474F" stroke="#263238" stroke-width="1" rx="1"/><rect x="${oX}" y="${oY}" width="${flT}" height="${ouH}" fill="#455A64" stroke="#263238" stroke-width="1" rx="1"/><rect x="${oX+ouW-flT}" y="${oY}" width="${flT}" height="${ouH}" fill="#455A64" stroke="#263238" stroke-width="1" rx="1"/>`}
+  s+=`<text x="${oX+cOX+cvW/2}" y="${oY+cOX+cvH/2-2}" text-anchor="middle" fill="#1a1a1a" font-size="11" font-family="'Helvetica Neue',sans-serif" font-weight="700">${cW}" × ${cH}"</text>`;
+  s+=`<text x="${oX+cOX+cvW/2}" y="${oY+cOX+cvH/2+10}" text-anchor="middle" fill="#5D4037" font-size="8" font-family="'Helvetica Neue',sans-serif">${bar.label}${fl?" + floater":""}</text>`;
+  s+=`</svg>`;return s;
+}
+
+function buildCrossSVG(sp){
+  const left=[{l:"BLEED",w:34,c:"#FFCC80",b:"#FF8F00",v:sp.bl+'"',d:1},{l:"WRAP",w:20,c:"#BCAAA4",b:"#8D6E63",v:sp.wrap+'"'},{l:"DEPTH",w:24,c:"#D7CCC8",b:"#8D6E63",v:sp.depth+'"'}];
+  const all=[...left,{l:"CANVAS",w:54,c:"#F9A825",b:"#F57F17",v:""},...[...left].reverse()];
+  let cx=16,s=`<svg viewBox="0 0 310 64" style="width:100%;max-width:420px;display:block;margin:0 auto">`;
+  all.forEach(p=>{const x=cx;cx+=p.w+1;s+=`<rect x="${x}" y="6" width="${p.w}" height="34" rx="2" fill="${p.c}" stroke="${p.b}" stroke-width=".7"${p.d?' stroke-dasharray="3 2"':""}/>`;s+=`<text x="${x+p.w/2}" y="20" text-anchor="middle" fill="${p.l==="CANVAS"?"#1a1a1a":"#5D4037"}" font-size="${p.w<15?5:5.5}" font-family="sans-serif" font-weight="700">${p.l}</text>`;if(p.v)s+=`<text x="${x+p.w/2}" y="31" text-anchor="middle" fill="#5D4037" font-size="5.5" font-family="sans-serif">${p.v}</text>`});
+  s+=`<text x="155" y="55" text-anchor="middle" fill="#D32F2F" font-size="7" font-family="sans-serif" font-weight="700">Per side: ${sp.ps.toFixed(3)}" — Total: ${sp.ta.toFixed(3)}"</text></svg>`;return s;
+}
+
+/* ═══════════════ PDF ═══════════════ */
+function mkPDF(){
+  const bar=BARS[S.bk],fl=bar.hf&&S.wf,{cW,cH}=gCv(S.oW,S.oH,fl);
+  const sp=calc(S.bk,S.sb),an=anl(cW,cH,sp),sug=gSug(S.bk,cW,cH);
+  const s1=calc(S.bk,"SB1"),s2=calc(S.bk,"SB2");
+  const now=new Date().toLocaleDateString("en-US",{year:"numeric",month:"long",day:"numeric"});
+  const notes=document.getElementById("inp-notes").value;
+  const sizeW=getSizeWarnings(cW,cH);
+
+  let rem=[];
+  rem.push(`Printer: HP Latex 630 W — ${CFG.ROLL_W}" max safe print area on ~63" roll`);
+  rem.push(`Stretcher bar: ${bar.label} — depth ${sp.depth}", wrap ${sp.wrap}"`);
+  rem.push(`Bleed type: ${S.sb} (${sp.bl}"/side) — ${S.sb==="SB1"?"recommended for assembly":"minimum viable"}`);
+  if(fl)rem.push(`Floater frame: Overall ${S.oW}" × ${S.oH}" → Canvas ${cW}" × ${cH}" (frame overlaps ${FL.ps}"/side)`);
+  if(an.rot)rem.push(`Artwork auto-rotated: ${an.uW}" × ${an.uH}" (from ${cW}" × ${cH}")`);
+  rem.push(`Layout: ${an.ups}-up — ${an.ups>1?`${an.ups} pieces side-by-side using`:`single lane using`} ${(an.pW*an.ups).toFixed(1)}" of ${CFG.ROLL_W}" (${(an.pW*an.ups/CFG.ROLL_W*100).toFixed(1)}%)`);
+  rem.push(`Est. ${an.pc} pieces per roll (~${CFG.ROLL_L} ft)`);
+  sizeW.forEach(w=>rem.push(`⚠ ${w.msg}`));
+  rem.push(`Size limits: min ${CFG.MIN_SIZE}" per axis, recommended max ${CFG.IDEAL_MAX}", absolute max ${CFG.MAX_SIZE}"`);
+  if(!bar.hf)rem.push(`1-1/8" bars do not support floater frames`);
+  rem.push(`Final dimensions must be confirmed with production before client approval`);
+
+  const upLabel=an.ups>=2?`${an.ups}-Up`:"1-Up";
+  return`<!DOCTYPE html><html><head><style>@page{size:letter;margin:.5in}*{margin:0;padding:0;box-sizing:border-box}body{font-family:'Helvetica Neue',Helvetica,Arial,sans-serif;color:#1a1a1a;font-size:11px;line-height:1.5}.hd{display:flex;justify-content:space-between;border-bottom:3px solid #D32F2F;padding-bottom:8px;margin-bottom:12px}.hd h1{font-size:18px;color:#D32F2F}.sub{font-size:10px;color:#666}.dt{font-size:9px;color:#999;text-align:right}.bg{display:inline-block;background:#D32F2F;color:#fff;padding:2px 8px;border-radius:3px;font-size:10px;font-weight:700;margin-right:5px;margin-bottom:3px}.bg.d{background:#1a1a1a}.bg.a{background:#FF8F00}.bg.g{background:#43A047}.sec{margin-bottom:10px}.sec h2{font-size:12px;border-bottom:1px solid #ddd;padding-bottom:2px;margin-bottom:5px}table{width:100%;border-collapse:collapse;margin:3px 0;font-size:10px}th{background:#2D2D2D;color:#fff;padding:3px 6px;font-size:9px;text-transform:uppercase;text-align:left}td{padding:3px 6px;border-bottom:1px solid #eee}tr:nth-child(even) td{background:#f9f9f9}.v{font-weight:700;color:#D32F2F}.ok{color:#43A047;font-weight:700}.no{color:#D32F2F;font-weight:700}.g2{display:grid;grid-template-columns:1fr 1fr;gap:10px}.sg{background:#E8F5E9;border:1px solid #C8E6C9;border-radius:3px;padding:4px 8px;margin:2px 0;font-size:10px}.fl{background:#E3F2FD;border:1px solid #BBDEFB;border-radius:3px;padding:4px 8px;margin:5px 0;font-size:10px}.w{background:#FFF3E0;border:1px solid #FFE0B2;border-radius:3px;padding:4px 8px;margin:5px 0;font-size:10px}.nb{background:#f5f5f5;border-left:3px solid #D32F2F;padding:6px 10px;white-space:pre-wrap;font-size:10px}.ft{margin-top:14px;padding-top:5px;border-top:1px solid #ddd;font-size:8px;color:#999;text-align:center}.vis-box{background:#f8f8f8;border:1px solid #e0e0e0;border-radius:4px;padding:10px;margin:6px 0;text-align:center;page-break-inside:avoid}.vis-box h3{font-size:10px;text-transform:uppercase;color:#666;margin-bottom:6px;letter-spacing:1px}.rem{background:#FFFDE7;border:1px solid #FFF9C4;border-radius:3px;padding:4px 8px;margin:2px 0;font-size:10px;color:#5D4037}.rem.warn{background:#FFF3E0;border-color:#FFE0B2;color:#E65100}.vis-row{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:6px 0}</style></head><body>
+<div class="hd"><div><h1>Canvas Print — Full Spec Sheet</h1><div class="sub">${bar.label}${fl?" + Floater Frame":""}</div></div><div class="dt">${now}<br>HP Latex 630 W — ${CFG.ROLL_W}" roll</div></div>
+<div style="margin-bottom:8px"><span class="bg">${bar.label}</span><span class="bg d">${S.sb} (${sp.bl}")</span>${fl?'<span class="bg a">Floater</span>':''}<span class="bg ${an.ups>=2?"g":"d"}" style="${an.sc==="over"?"background:#D32F2F":""}">${an.sc==="over"?"✗ Oversize":`✓ ${upLabel}`}</span>${an.rot?'<span class="bg d">↻ Rotated</span>':''}</div>
+${fl?`<div class="fl"><b>Floater:</b> Overall ${S.oW}" × ${S.oH}" → Canvas ${cW}" × ${cH}" (−${FL.ps}"/side)</div>`:""}
+${an.sc==="over"?`<div class="w"><b>⚠ OVERSIZE:</b> Print width ${an.pW.toFixed(1)}" exceeds ${CFG.ROLL_W}". Must trim.</div>`:""}
+${sizeW.filter(w=>w.type==="red").map(w=>`<div class="w"><b>⚠</b> ${w.msg}</div>`).join("")}
+<div class="g2"><div class="sec"><h2>Dimensions</h2><table>
+${fl?`<tr><td>Overall (floater)</td><td class="v">${S.oW}" × ${S.oH}"</td></tr>`:""}
+<tr><td>Canvas</td><td class="v">${cW}" × ${cH}"</td></tr>
+${an.rot?`<tr><td>Print orientation</td><td class="v">↻ ${an.uW}" × ${an.uH}"</td></tr>`:""}
+<tr><td>Print size</td><td class="v">${an.pW.toFixed(2)}" × ${an.pH.toFixed(2)}"</td></tr>
+<tr><td>Bleed/side</td><td>${sp.ps.toFixed(3)}" (${sp.depth}" + ${sp.wrap}" + ${sp.bl}")</td></tr>
+<tr><td>Total added</td><td>${sp.ta.toFixed(3)}"</td></tr></table></div>
+<div class="sec"><h2>Layout</h2><table>
+<tr><td>Layout</td><td class="v">${upLabel} (${an.ups} across)</td></tr>
+<tr><td>Roll usage</td><td>${(an.pW*an.ups/CFG.ROLL_W*100).toFixed(1)}% of ${CFG.ROLL_W}"</td></tr>
+<tr><td>Pcs/roll</td><td>${an.pc} (~${CFG.ROLL_L} ft)</td></tr>
+<tr><td>Ft/piece</td><td>${an.rf.toFixed(1)} ft</td></tr></table></div></div>
+<div class="vis-box"><h3>Roll Layout — ${upLabel} Preview</h3>${buildRollSVG(sp,an,fl,S.oW,S.oH,1.2,680)}</div>
+<div class="vis-row"><div class="vis-box"><h3>Canvas Preview</h3>${buildCanvasSVG(an.uW,an.uH,sp,bar,fl,S.oW,S.oH)}</div><div class="vis-box"><h3>Cross-Section</h3>${buildCrossSVG(sp)}</div></div>
+${sug.length?`<div class="sec"><h2>Optimization Suggestions</h2>${sug.slice(0,4).map(s=>`<div class="sg"><b>${s.sb} — ${s.type}:</b> ${s.note} → <span class="v">${s.nW}" × ${s.nH}"</span></div>`).join("")}</div>`:""}
+<div class="sec"><h2>Reminders & Notes</h2>${rem.map(r=>`<div class="rem${r.startsWith("⚠")?" warn":""}">${r}</div>`).join("")}${notes?`<div style="margin-top:6px"><b>Additional Notes:</b></div><div class="nb">${notes.replace(/</g,"&lt;")}</div>`:""}</div>
+<div class="sec"><h2>Reference — ${bar.label}</h2><table><tr><th></th><th>SB1 (2.5")</th><th>SB2 (2.0")</th></tr>
+<tr><td>Bleed/side</td><td>${s1.ps.toFixed(3)}"</td><td>${s2.ps.toFixed(3)}"</td></tr>
+<tr><td>Max 2-up W</td><td class="v">${s1.max2.toFixed(2)}"</td><td class="v">${s2.max2.toFixed(2)}"</td></tr>
+<tr><td>Max 1-up W</td><td class="v">${s1.max1.toFixed(2)}"</td><td class="v">${s2.max1.toFixed(2)}"</td></tr></table></div>
+<div class="ft">Canvas Print Visualizer — ${bar.label}${fl?" + Floater":""} — ${now} — Size limits: ${CFG.MIN_SIZE}"–${CFG.MAX_SIZE}" (ideal max ${CFG.IDEAL_MAX}")</div></body></html>`;
+}
+function doPrint(){const w=window.open("","_blank");w.document.write(mkPDF());w.document.close();setTimeout(()=>w.print(),500)}
+function doExport(){const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([mkPDF()],{type:"text/html"}));a.download=`canvas-specs-${S.bk.replace("/","-")}${S.wf?"-fl":""}-${S.sb}-${S.oW}x${S.oH}.html`;a.click()}
+
+/* ═══════════════ UI ═══════════════ */
+function update(){
+  const bar=BARS[S.bk],fl=bar.hf&&S.wf,{cW,cH}=gCv(S.oW,S.oH,fl);
+  const sp=calc(S.bk,S.sb),an=anl(cW,cH,sp),sug=gSug(S.bk,cW,cH);
+  const s1=calc(S.bk,"SB1"),s2=calc(S.bk,"SB2");
+  const sizeW=getSizeWarnings(cW,cH);
+  const upLabel=an.ups>=2?`${an.ups}-Up`:"1-Up";
+
+  let bc="";for(const[k,v]of Object.entries(BARS))bc+=`<div class="chip${S.bk===k?" active":""}" onclick="S.bk='${k}';${!v.hf?"S.wf=false;":""}update()">${v.label}<small>${v.hf?"Floater avail.":"No floater"}</small></div>`;
+  document.getElementById("bar-chips").innerHTML=bc;
+
+  const fp=document.getElementById("floater-panel");
+  if(bar.hf){fp.classList.remove("hidden");document.getElementById("floater-badge").textContent=S.wf?`canvas −${FL.pa}"/axis`:"off";
+    document.getElementById("floater-chips").innerHTML=`<div class="chip${S.wf?" active":""}" onclick="S.wf=true;update()">With Floater<small>.25" + .125" gap</small></div><div class="chip${!S.wf?" active":""}" onclick="S.wf=false;update()">No Floater<small>Standard</small></div>`;
+    const fi=document.getElementById("floater-info");if(S.wf){fi.classList.remove("hidden");fi.innerHTML=`Overall: <strong>${S.oW}" × ${S.oH}"</strong> → Canvas: <strong>${cW}" × ${cH}"</strong><br><span style="color:var(--green)">Smaller canvas = better roll efficiency</span>`}else fi.classList.add("hidden");
+  }else fp.classList.add("hidden");
+
+  document.getElementById("sb-chips").innerHTML=["SB1","SB2"].map(s=>`<div class="chip${S.sb===s?" active":""}" onclick="S.sb='${s}';update()">${s}<small>${s==="SB1"?'2.5" rec.':'2.0" min.'}</small></div>`).join("");
+  document.getElementById("size-label").textContent=fl?"Overall Size (floater outer)":"Canvas Size";
+  const ri=document.getElementById("rotate-info");
+
+  // Size warnings
+  let swHtml="";
+  if(an.rot)swHtml+=`<div class="info-box amber" style="margin-top:8px">↻ Auto-rotated: ${an.uW}" × ${an.uH}"</div>`;
+  sizeW.forEach(w=>{swHtml+=`<div class="info-box ${w.type}" style="margin-top:6px">${w.msg}</div>`});
+  document.getElementById("size-warnings").innerHTML=swHtml;
+
+  let sg="";
+  if(fl)sg+=st("Overall",`${S.oW}" × ${S.oH}"`,0,1)+st("Canvas",`${cW}" × ${cH}"`,0,0);
+  sg+=st("Per-side",`${sp.ps.toFixed(3)}"`)+st("Total add",`${sp.ta.toFixed(3)}"`);
+  sg+=st("Print W",`${an.pW.toFixed(2)}"`,!an.f1)+st("Print H",`${an.pH.toFixed(2)}"`);
+  sg+=st("Max 2-up",`${sp.max2.toFixed(2)}"`)+st("Max 1-up",`${sp.max1.toFixed(2)}"`);
+  sg+=st("Layout",`${upLabel}`)+st("Pcs/roll",`${an.pc}`);
+  document.getElementById("specs-grid").innerHTML=sg;
+
+  const sc=an.sc,cls=sc==="over"?"error":an.ups>=2?"ok":"warn",col=sc==="over"?"var(--red)":an.ups>=2?"var(--green)":"var(--amber)";
+  document.getElementById("status-banner").innerHTML=`<div class="status ${cls}"><div class="status-icon" style="color:${col}">${sc==="over"?"✗":"✓"}</div><div><div class="status-title">${sc==="over"?"Oversize":upLabel+" Printing"}${an.rot?'<span style="color:var(--amber);margin-left:8px;font-size:.6875rem">↻ rotated</span>':""}${fl?`<span style="color:var(--slate);margin-left:8px;font-size:.6875rem">floater (${cW}" × ${cH}")</span>`:""}</div><div class="status-sub">${sc==="over"?`${an.pW.toFixed(1)}" exceeds ${CFG.ROLL_W}".`:`${an.ups} across — ${(an.pW*an.ups).toFixed(1)}" / ${CFG.ROLL_W}" (${(an.pW*an.ups/CFG.ROLL_W*100).toFixed(1)}%). ~${an.pc} pcs/roll.`}</div></div></div>`;
+
+  const sp2=document.getElementById("sug-panel"),sb2=document.getElementById("sug-body");
+  if(sug.length){sp2.classList.remove("hidden");sb2.innerHTML=sug.slice(0,4).map(s=>`<div class="sug"><div class="sug-title">${s.sb} — ${s.type}</div><div class="sug-note">${s.note}</div><div class="sug-val">→ ${s.nW}" × ${s.nH}"</div></div>`).join("")}else sp2.classList.add("hidden");
+
+  document.getElementById("ref-title").textContent=`Reference — ${bar.label}`;
+  document.getElementById("ref-table").innerHTML=`<thead><tr><th></th><th>SB1</th><th>SB2</th></tr></thead><tbody>${[["Per-side",s1.ps.toFixed(3)+'"',s2.ps.toFixed(3)+'"',0],["Total added",s1.ta.toFixed(3)+'"',s2.ta.toFixed(3)+'"',0],["Max 2-up W",s1.max2.toFixed(2)+'"',s2.max2.toFixed(2)+'"',1],["Max 1-up W",s1.max1.toFixed(2)+'"',s2.max1.toFixed(2)+'"',1]].map(([l,v1,v2,hl])=>`<tr><td>${l}</td><td class="${hl?"hl":"norm"}">${v1}</td><td class="${hl?"hl":"norm"}">${v2}</td></tr>`).join("")}</tbody>`;
+
+  document.getElementById("view-roll").innerHTML=buildRollSVG(sp,an,fl,S.oW,S.oH,S.zoom);
+  document.getElementById("view-canvas").innerHTML=buildCanvasSVG(an.uW,an.uH,sp,bar,fl,S.oW,S.oH);
+  document.getElementById("view-cross").innerHTML=buildCrossSVG(sp);
+}
+function st(l,v,w,a){return`<div class="stat${w?" warn":""}${a?" accent":""}"><div class="stat-label">${l}</div><div class="stat-value">${v}</div></div>`}
+function setView(v){S.view=v;document.querySelectorAll(".tab").forEach(t=>t.classList.toggle("active",t.dataset.view===v));document.getElementById("view-roll").classList.toggle("hidden",v!=="roll");document.getElementById("view-canvas").classList.toggle("hidden",v!=="canvas");document.getElementById("view-cross").classList.toggle("hidden",v!=="cross");document.getElementById("zoom-ctrl").style.display=v==="roll"?"flex":"none"}
+
+/* ═══════ DRAG ═══════ */
+(function(){const vp=document.getElementById("view-roll");let dr=false,sx,sy,sl,sst;
+  vp.addEventListener("mousedown",e=>{if(e.button!==0)return;dr=true;sx=e.clientX;sy=e.clientY;sl=vp.scrollLeft;sst=vp.scrollTop;vp.classList.add("dragging");e.preventDefault()});
+  window.addEventListener("mousemove",e=>{if(!dr)return;vp.scrollLeft=sl-(e.clientX-sx);vp.scrollTop=sst-(e.clientY-sy)});
+  window.addEventListener("mouseup",()=>{dr=false;vp.classList.remove("dragging")})})();
+
+document.getElementById("inp-w").addEventListener("input",e=>{S.oW=Math.max(1,parseFloat(e.target.value)||0);update()});
+document.getElementById("inp-h").addEventListener("input",e=>{S.oH=Math.max(1,parseFloat(e.target.value)||0);update()});
+document.getElementById("zoom-slider").addEventListener("input",e=>{S.zoom=parseFloat(e.target.value);document.getElementById("zoom-val").textContent=S.zoom.toFixed(1)+"×";update()});
+
+update();
+</script>
+</body>
+</html>
